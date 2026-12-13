@@ -28,27 +28,66 @@ export const helmetMiddleware = helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' },
 });
 
-export const corsMiddleware = cors({
-  origin: (origin, callback) => {
-    // Allow requests with no origin (like curl/health checks) or matching CLIENT_URL.
-    // In development we also allow Cloudflare quick-tunnel hostnames so the API
-    // can be reached directly through the tunnel when needed.
-    const allowedOrigins = [
-      config.clientUrl,
-      'http://localhost:5173',
-      'http://127.0.0.1:5173',
-    ];
-    const isQuickTunnel =
-      config.nodeEnv !== 'production' &&
-      /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/i.test(origin || '');
+function isOriginAllowed(origin, req) {
+  if (!origin) return true;
 
-    if (!origin || allowedOrigins.includes(origin) || isQuickTunnel) {
-      return callback(null, true);
+  const configuredOrigins = String(config.clientUrl || '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+
+  const vercelOrigins = [
+    process.env.VERCEL_URL,
+    process.env.VERCEL_BRANCH_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  ]
+    .filter(Boolean)
+    .map((host) => `https://${host}`);
+
+  const allowedOrigins = [
+    ...configuredOrigins,
+    ...vercelOrigins,
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+  ];
+
+  if (allowedOrigins.includes(origin)) return true;
+
+  const reqHost = req.headers['x-forwarded-host'] || req.headers.host;
+  if (reqHost) {
+    try {
+      if (new URL(origin).host === reqHost) return true;
+    } catch {
+      // Ignore malformed origin headers
     }
-    return callback(new Error('Origin not allowed by CORS policy'));
-  },
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Accept', 'Authorization'],
+  }
+
+  if (
+    process.env.VERCEL &&
+    /^https:\/\/server-d5x2(?:-[a-z0-9-]+)?\.vercel\.app$/i.test(origin)
+  ) {
+    return true;
+  }
+
+  return (
+    config.nodeEnv !== 'production' &&
+    /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/i.test(origin)
+  );
+}
+
+export const corsMiddleware = cors((req, callback) => {
+  const origin = req.headers.origin;
+  if (isOriginAllowed(origin, req)) {
+    return callback(null, {
+      origin: true,
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'Accept', 'Authorization'],
+    });
+  }
+  const err = new Error('Origin not allowed by CORS policy');
+  err.statusCode = 403;
+  err.code = 'CORS_FORBIDDEN';
+  return callback(err);
 });
 
 export const generalRateLimiter = rateLimit({

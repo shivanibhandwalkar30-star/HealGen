@@ -1,4 +1,5 @@
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { randomUUID } from 'crypto';
@@ -12,6 +13,8 @@ const __dirname = path.dirname(__filename);
 const DEFAULT_DATA_DIR = path.resolve(__dirname, '../../data');
 const dbPath = config.dbPath
   ? path.resolve(config.dbPath)
+  : process.env.VERCEL
+  ? path.join(os.tmpdir(), 'healgen.db')
   : path.join(DEFAULT_DATA_DIR, 'healgen.db');
 
 fs.mkdirSync(path.dirname(dbPath), { recursive: true });

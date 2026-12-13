@@ -81,18 +81,20 @@ app.use((err, _req, res, _next) => {
   });
 });
 
-app.listen(config.port, () => {
-  console.log(`HEALGEN API server listening on http://localhost:${config.port}`);
-  console.log(
-    `AI service status: ${isGeminiConfigured() ? 'Configured' : 'NOT CONFIGURED (set the AI API key in server/.env)'}`
-  );
-  console.log(
-    `Email OTP status: ${
-      isEmailConfigured()
-        ? `Configured (${config.smtpHost}:${config.smtpPort})`
-        : 'NOT CONFIGURED (set SMTP_USER and SMTP_PASS in server/.env; dev codes print here)'
-    }`
-  );
-});
+if (!process.env.VERCEL) {
+  app.listen(config.port, () => {
+    console.log(`HEALGEN API server listening on http://localhost:${config.port}`);
+    console.log(
+      `AI service status: ${isGeminiConfigured() ? 'Configured' : 'NOT CONFIGURED (set the AI API key in server/.env)'}`
+    );
+    console.log(
+      `Email OTP status: ${
+        isEmailConfigured()
+          ? `Configured (${config.smtpHost}:${config.smtpPort})`
+          : 'NOT CONFIGURED (set SMTP_USER and SMTP_PASS in server/.env; dev codes print here)'
+      }`
+    );
+  });
+}
 
 export default app;

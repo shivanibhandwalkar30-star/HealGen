@@ -1,3 +1,4 @@
+import os from 'os';
 import sharp from 'sharp';
 import { createWorker } from 'tesseract.js';
 
@@ -24,7 +25,11 @@ export async function extractTextFromImageBuffer(imageBuffer) {
     .png()
     .toBuffer();
 
-  const worker = await createWorker('eng');
+  const worker = await createWorker(
+    'eng',
+    1,
+    process.env.VERCEL ? { cachePath: os.tmpdir() } : {}
+  );
   try {
     const result = await worker.recognize(processedBuffer);
     const extractedText = (result?.data?.text || '').trim();
