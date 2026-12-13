@@ -1,0 +1,11 @@
+node_modules/
+.env
+server/.env
+client/dist/
+server/tmp/
+server/data/
+tools/
+.tunnel-url.txt
+*.log
+*.traineddata
+.DS_Store
