@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { randomUUID } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 import Database from 'better-sqlite3';
 import bcrypt from 'bcryptjs';
 import { config } from '../config/env.js';
@@ -242,10 +242,17 @@ db.prepare('DELETE FROM doctors WHERE user_id IS NULL').run();
 // ---------------------------------------------------------------------------
 // Administrator account seed
 // ---------------------------------------------------------------------------
+function deterministicAdminId(email) {
+  const hex = createHash('sha256')
+    .update(`healgen-admin:${String(email || '').toLowerCase()}`)
+    .digest('hex');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
 if (config.adminEmail && config.adminPassword) {
   const existing = db.prepare('SELECT * FROM users WHERE email = ?').get(config.adminEmail);
   if (!existing) {
-    const id = randomUUID();
+    const id = deterministicAdminId(config.adminEmail);
     const timestamp = nowIso();
     db.prepare(
       `INSERT INTO users (
