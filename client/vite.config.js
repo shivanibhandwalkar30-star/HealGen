@@ -14,7 +14,7 @@ export default defineConfig(() => {
     plugins: [react()],
     server: {
       port: 5173,
-      strictPort: true,
+      strictPort: tunnelMode,
       allowedHosts: ['.trycloudflare.com', ...extraAllowedHosts],
       ...(tunnelMode
         ? {

@@ -189,7 +189,7 @@ export default function ChatbotPage({
   const [isSending, setIsSending] = useState(false);
   const [isLoadingHistory, setIsLoadingHistory] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
-  const endRef = useRef(null);
+  const messagesContainerRef = useRef(null);
 
   useEffect(() => {
     let active = true;
@@ -223,7 +223,10 @@ export default function ChatbotPage({
   }, []);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const el = messagesContainerRef.current;
+    if (el) {
+      el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+    }
   }, [messages, isSending]);
 
   const handleSend = async (overrideText) => {
@@ -335,8 +338,8 @@ export default function ChatbotPage({
       </div>
 
       {/* Chat Transcript Container */}
-      <div className="heal-card flex flex-col h-[520px]">
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+      <div className="heal-card flex flex-col h-[520px] overflow-hidden">
+        <div ref={messagesContainerRef} className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-4">
           {isLoadingHistory && (
             <div className="text-center text-xs text-slate-500 flex items-center justify-center gap-2 py-2">
               <Loader2 className="w-4 h-4 animate-spin text-heal-600" />
@@ -408,8 +411,6 @@ export default function ChatbotPage({
               </div>
             </div>
           )}
-
-          <div ref={endRef} />
         </div>
 
         {errorMsg && (
@@ -419,7 +420,7 @@ export default function ChatbotPage({
         )}
 
         {/* Input Composer */}
-        <div className="p-3 sm:p-4 border-t border-sky-100 bg-slate-50/60 rounded-b-2xl">
+        <div className="shrink-0 p-3 sm:p-4 border-t border-sky-100 bg-slate-50/60 rounded-b-2xl">
           <div className="flex items-end gap-2.5">
             <textarea
               rows={2}

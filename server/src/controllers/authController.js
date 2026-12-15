@@ -22,6 +22,67 @@ const emailField = z
   .email('Please enter a valid email address.')
   .max(160, 'Email is too long.');
 
+const COMMON_EMAIL_DOMAIN_TYPOS = {
+  'gamil.com': 'gmail.com',
+  'gmial.com': 'gmail.com',
+  'gmal.com': 'gmail.com',
+  'gnail.com': 'gmail.com',
+  'gmaill.com': 'gmail.com',
+  'gmai.com': 'gmail.com',
+  'gimail.com': 'gmail.com',
+  'gmail.con': 'gmail.com',
+  'gmail.cm': 'gmail.com',
+  'gmail.om': 'gmail.com',
+  'gmail.cpm': 'gmail.com',
+  'gmail.co': 'gmail.com',
+  'yaho.com': 'yahoo.com',
+  'yahooo.com': 'yahoo.com',
+  'yhoo.com': 'yahoo.com',
+  'yahoo.con': 'yahoo.com',
+  'yahoo.cm': 'yahoo.com',
+  'hotmal.com': 'hotmail.com',
+  'hotmai.com': 'hotmail.com',
+  'hotamil.com': 'hotmail.com',
+  'hotmail.con': 'hotmail.com',
+  'hotmail.cm': 'hotmail.com',
+  'outlok.com': 'outlook.com',
+  'outllok.com': 'outlook.com',
+  'oulook.com': 'outlook.com',
+  'outlook.con': 'outlook.com',
+  'outlook.cm': 'outlook.com',
+  'icloud.con': 'icloud.com',
+  'icoud.com': 'icloud.com',
+  'protonmail.con': 'protonmail.com',
+  'proton.con': 'proton.me',
+};
+
+function findEmailDomainTypo(email) {
+  const normalized = String(email || '').trim().toLowerCase();
+  const atIndex = normalized.lastIndexOf('@');
+  if (atIndex <= 0) return null;
+  const localPart = normalized.slice(0, atIndex);
+  const domain = normalized.slice(atIndex + 1);
+  const suggestedDomain = COMMON_EMAIL_DOMAIN_TYPOS[domain];
+  if (!suggestedDomain) return null;
+  return {
+    domain,
+    suggestedDomain,
+    suggestedEmail: `${localPart}@${suggestedDomain}`,
+  };
+}
+
+function rejectEmailDomainTypo(res, email) {
+  const typo = findEmailDomainTypo(email);
+  if (!typo) return false;
+  res.status(400).json({
+    success: false,
+    code: 'EMAIL_DOMAIN_TYPO',
+    suggestedEmail: typo.suggestedEmail,
+    error: `It looks like there is a typo in your email domain ("@${typo.domain}"). Did you mean "${typo.suggestedEmail}"?`,
+  });
+  return true;
+}
+
 const registerSchema = z.object({
   name: z
     .string({ required_error: 'Name is required.' })
@@ -215,6 +276,7 @@ export async function postRegister(req, res, next) {
   }
 
   const { name, email, password, city, accountType, doctorProfile } = parsed.data;
+  if (rejectEmailDomainTypo(res, email)) return;
   if (accountType === 'doctor' && (!doctorProfile?.specialty || doctorProfile.specialty.length < 2)) {
     return res.status(400).json({
       success: false,
@@ -478,6 +540,7 @@ export async function postRequestPasswordReset(req, res, next) {
   }
 
   const { email } = parsed.data;
+  if (rejectEmailDomainTypo(res, email)) return;
   const userRow = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
 
   // Do not reveal whether an account exists for this email.
@@ -626,6 +689,7 @@ export async function postRequestLoginOtp(req, res, next) {
   }
 
   const { email } = parsed.data;
+  if (rejectEmailDomainTypo(res, email)) return;
   const userRow = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
   if (!userRow) {
     return res.status(404).json({

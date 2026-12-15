@@ -94,7 +94,7 @@ export default function Sidebar({
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-72 bg-white border-r border-sky-100 flex flex-col transition-transform duration-200 ease-out lg:translate-x-0 lg:static lg:inset-auto ${
+        className={`fixed inset-y-0 left-0 z-40 w-72 shrink-0 bg-white border-r border-sky-100 flex flex-col transition-transform duration-200 ease-out lg:translate-x-0 lg:static lg:inset-auto ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >

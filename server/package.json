@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "start": "node src/server.js",
-    "dev": "node --watch-path=src --watch-path=.env src/server.js",
+    "dev": "node --watch-path=src src/server.js",
     "email:test": "node src/scripts/sendTestEmail.js"
   },
   "dependencies": {

@@ -9,6 +9,11 @@ const __dirname = path.dirname(__filename);
 const SERVER_ENV_PATH = path.resolve(__dirname, '../../.env');
 const ROOT_ENV_PATH = path.resolve(__dirname, '../../../.env');
 const PLACEHOLDER_KEYS = new Set(['', 'your_gemini_api_key_here', 'your_actual_gemini_api_key']);
+const EXTERNAL_GEMINI_KEY = (
+  process.env.GEMINI_API_KEY ||
+  process.env.GOOGLE_API_KEY ||
+  ''
+).trim();
 
 function readKeyFromFile(envPath) {
   try {
@@ -105,10 +110,9 @@ export function resolveGeminiModel() {
 
 export function resolveGeminiApiKey() {
   resolveGeminiModel();
-  const processKey = (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
-  if (processKey && !PLACEHOLDER_KEYS.has(processKey)) {
-    config.geminiApiKey = processKey;
-    return processKey;
+  if (EXTERNAL_GEMINI_KEY && !PLACEHOLDER_KEYS.has(EXTERNAL_GEMINI_KEY)) {
+    config.geminiApiKey = EXTERNAL_GEMINI_KEY;
+    return EXTERNAL_GEMINI_KEY;
   }
 
   // Re-check .env files dynamically so saving a key to server/.env works even without restart
@@ -122,6 +126,12 @@ export function resolveGeminiApiKey() {
   if (rootFileKey) {
     config.geminiApiKey = rootFileKey;
     return rootFileKey;
+  }
+
+  const processKey = (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
+  if (processKey && !PLACEHOLDER_KEYS.has(processKey)) {
+    config.geminiApiKey = processKey;
+    return processKey;
   }
 
   config.geminiApiKey = '';

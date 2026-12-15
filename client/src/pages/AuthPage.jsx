@@ -77,6 +77,55 @@ const emptyDoctorFields = {
 
 const emptyResetForm = { code: '', password: '', confirmPassword: '' };
 
+const COMMON_EMAIL_DOMAIN_TYPOS = {
+  'gamil.com': 'gmail.com',
+  'gmial.com': 'gmail.com',
+  'gmal.com': 'gmail.com',
+  'gnail.com': 'gmail.com',
+  'gmaill.com': 'gmail.com',
+  'gmai.com': 'gmail.com',
+  'gimail.com': 'gmail.com',
+  'gmail.con': 'gmail.com',
+  'gmail.cm': 'gmail.com',
+  'gmail.om': 'gmail.com',
+  'gmail.cpm': 'gmail.com',
+  'gmail.co': 'gmail.com',
+  'yaho.com': 'yahoo.com',
+  'yahooo.com': 'yahoo.com',
+  'yhoo.com': 'yahoo.com',
+  'yahoo.con': 'yahoo.com',
+  'yahoo.cm': 'yahoo.com',
+  'hotmal.com': 'hotmail.com',
+  'hotmai.com': 'hotmail.com',
+  'hotamil.com': 'hotmail.com',
+  'hotmail.con': 'hotmail.com',
+  'hotmail.cm': 'hotmail.com',
+  'outlok.com': 'outlook.com',
+  'outllok.com': 'outlook.com',
+  'oulook.com': 'outlook.com',
+  'outlook.con': 'outlook.com',
+  'outlook.cm': 'outlook.com',
+  'icloud.con': 'icloud.com',
+  'icoud.com': 'icloud.com',
+  'protonmail.con': 'protonmail.com',
+  'proton.con': 'proton.me',
+};
+
+function getEmailTypoSuggestion(email) {
+  const trimmed = String(email || '').trim();
+  const atIndex = trimmed.lastIndexOf('@');
+  if (atIndex <= 0) return null;
+  const localPart = trimmed.slice(0, atIndex);
+  const domain = trimmed.slice(atIndex + 1).toLowerCase();
+  const suggestedDomain = COMMON_EMAIL_DOMAIN_TYPOS[domain];
+  if (!suggestedDomain) return null;
+  return {
+    domain,
+    suggestedDomain,
+    suggestedEmail: `${localPart}@${suggestedDomain}`,
+  };
+}
+
 export default function AuthPage({ onAuthenticated }) {
   const [mode, setMode] = useState('login');
   const [view, setView] = useState('auth');
@@ -183,6 +232,16 @@ export default function AuthPage({ onAuthenticated }) {
     event.preventDefault();
     if (isSubmitting) return;
     clearMessages();
+
+    if (mode === 'register' || loginMethod === 'otp') {
+      const typo = getEmailTypoSuggestion(form.email);
+      if (typo) {
+        setError(
+          `It looks like there is a typo in your email domain ("@${typo.domain}"). Did you mean "${typo.suggestedEmail}"?`
+        );
+        return;
+      }
+    }
 
     if (mode === 'register') {
       if (form.name.trim().length < 2) {
@@ -371,6 +430,14 @@ export default function AuthPage({ onAuthenticated }) {
       return;
     }
 
+    const typo = getEmailTypoSuggestion(resetEmail);
+    if (typo) {
+      setError(
+        `It looks like there is a typo in your email domain ("@${typo.domain}"). Did you mean "${typo.suggestedEmail}"?`
+      );
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const data = await requestPasswordReset({ email: resetEmail.trim() });
@@ -443,6 +510,28 @@ export default function AuthPage({ onAuthenticated }) {
 
   const inputClass =
     'w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-10 pr-3.5 py-2.5 text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-heal-500';
+
+  const renderEmailTypoHint = (emailValue, onFix) => {
+    const typo = getEmailTypoSuggestion(emailValue);
+    if (!typo) return null;
+    return (
+      <div className="mt-1.5 flex items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-800">
+        <span>
+          Did you mean <strong className="font-semibold">{typo.suggestedEmail}</strong>?
+        </span>
+        <button
+          type="button"
+          onClick={() => {
+            onFix(typo.suggestedEmail);
+            clearMessages();
+          }}
+          className="shrink-0 font-semibold text-amber-900 underline hover:no-underline"
+        >
+          Use {typo.suggestedDomain}
+        </button>
+      </div>
+    );
+  };
 
   const renderMessages = () => (
     <>
@@ -870,6 +959,7 @@ export default function AuthPage({ onAuthenticated }) {
                             className={inputClass}
                           />
                         </div>
+                        {renderEmailTypoHint(form.email, (fixed) => update('email', fixed))}
                       </div>
 
                       {mode === 'register' && (
@@ -1083,6 +1173,7 @@ export default function AuthPage({ onAuthenticated }) {
                           className={inputClass}
                         />
                       </div>
+                      {renderEmailTypoHint(resetEmail, (fixed) => setResetEmail(fixed))}
                     </div>
 
                     <button

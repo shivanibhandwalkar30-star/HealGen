@@ -148,7 +148,7 @@ export default function ConsultationChatPanel({
   const [isLoadingBrief, setIsLoadingBrief] = useState(false);
 
   const fileInputRef = useRef(null);
-  const messagesEndRef = useRef(null);
+  const messagesContainerRef = useRef(null);
 
   const loadPatientBrief = useCallback(
     async (consultationId, { refresh = false } = {}) => {
@@ -224,10 +224,11 @@ export default function ConsultationChatPanel({
   }, [selectedId, loadDetails, onRefreshList]);
 
   useEffect(() => {
-    if (viewDrawer === 'chat' && details?.messages?.length) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (viewDrawer === 'chat' && details?.messages?.length && messagesContainerRef.current) {
+      const el = messagesContainerRef.current;
+      el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
     }
-  }, [details?.messages?.length, viewDrawer]);
+  }, [details?.messages?.length, viewDrawer, selectedId]);
 
   const pendingRequests = useMemo(
     () => consultations.filter((c) => c.status === 'pending'),
@@ -446,14 +447,14 @@ export default function ConsultationChatPanel({
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[620px] max-h-[780px]">
+      <div className="grid grid-cols-1 lg:grid-cols-12 grid-rows-[minmax(0,1fr)] h-[560px] sm:h-[620px] lg:h-[clamp(520px,calc(100vh-17rem),720px)]">
         {/* LEFT PANE: WhatsApp-style conversation list */}
         <aside
-          className={`lg:col-span-4 border-r border-slate-200 bg-white flex flex-col min-h-0 ${
+          className={`lg:col-span-4 border-r border-slate-200 bg-white flex flex-col min-h-0 h-full overflow-hidden ${
             selectedId ? 'hidden lg:flex' : 'flex'
           }`}
         >
-          <div className="p-3.5 border-b border-slate-100 bg-slate-50/70 space-y-2.5">
+          <div className="shrink-0 p-3.5 border-b border-slate-100 bg-slate-50/70 space-y-2.5">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                 <MessageCircle className="w-4 h-4 text-teal-600" />
@@ -510,7 +511,7 @@ export default function ConsultationChatPanel({
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
+          <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-100">
             {isLoadingList ? (
               <div className="py-12 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
                 <Loader2 className="w-4 h-4 animate-spin text-teal-600" />
@@ -621,7 +622,7 @@ export default function ConsultationChatPanel({
 
         {/* RIGHT PANE: WhatsApp-style Chat & Reports */}
         <section
-          className={`lg:col-span-8 flex flex-col min-h-0 bg-[#efeae2]/50 ${
+          className={`lg:col-span-8 flex flex-col min-h-0 h-full overflow-hidden bg-[#efeae2]/50 ${
             selectedId ? 'flex' : 'hidden lg:flex'
           }`}
         >
@@ -644,7 +645,7 @@ export default function ConsultationChatPanel({
           ) : (
             <>
               {/* Chat Header */}
-              <div className="px-4 py-3 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+              <div className="shrink-0 px-4 py-3 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <button
                     type="button"
@@ -764,7 +765,7 @@ export default function ConsultationChatPanel({
 
               {/* Doctor-only compact Patient Mentality strip */}
               {role === 'doctor' && viewDrawer === 'chat' && (patientBriefData?.brief || isLoadingBrief) && (
-                <div className="px-4 py-2 bg-violet-50/90 border-b border-violet-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="shrink-0 px-4 py-2 bg-violet-50/90 border-b border-violet-200 flex flex-wrap items-center justify-between gap-2 text-xs">
                   {isLoadingBrief && !patientBriefData?.brief ? (
                     <span className="inline-flex items-center gap-1.5 text-violet-700 font-medium">
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -803,7 +804,7 @@ export default function ConsultationChatPanel({
 
               {/* Drawer Views: Patient Mentality Brief OR Shared Reports OR Doctor Reports */}
               {viewDrawer === 'brief' && role === 'doctor' ? (
-                <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3.5 bg-slate-50">
+                <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-3.5 bg-slate-50">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2">
@@ -935,7 +936,7 @@ export default function ConsultationChatPanel({
                   )}
                 </div>
               ) : viewDrawer === 'shared' ? (
-                <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3 bg-slate-50">
+                <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-3 bg-slate-50">
                   <div className="flex items-center justify-between">
                     <div>
                       <h4 className="text-sm font-bold text-slate-900">
@@ -1005,7 +1006,7 @@ export default function ConsultationChatPanel({
                   )}
                 </div>
               ) : viewDrawer === 'issued' ? (
-                <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3 bg-slate-50">
+                <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-3 bg-slate-50">
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <h4 className="text-sm font-bold text-slate-900">
@@ -1087,7 +1088,10 @@ export default function ConsultationChatPanel({
               ) : (
                 /* MAIN WHATSAPP CHAT STREAM */
                 <>
-                  <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                  <div
+                    ref={messagesContainerRef}
+                    className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3"
+                  >
                     {isLoadingChat ? (
                       <div className="py-12 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
                         <Loader2 className="w-4 h-4 animate-spin text-teal-600" />
@@ -1337,7 +1341,6 @@ export default function ConsultationChatPanel({
                           </div>
                         )}
 
-                        <div ref={messagesEndRef} />
                       </>
                     )}
                   </div>
@@ -1346,7 +1349,7 @@ export default function ConsultationChatPanel({
                   {role === 'doctor' && showIssueReport && (
                     <form
                       onSubmit={handleIssueDoctorReport}
-                      className="p-4 bg-teal-50/80 border-t border-teal-200 space-y-2.5"
+                      className="shrink-0 max-h-[45%] overflow-y-auto p-4 bg-teal-50/80 border-t border-teal-200 space-y-2.5"
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-teal-900 flex items-center gap-1.5">
@@ -1405,7 +1408,7 @@ export default function ConsultationChatPanel({
                   {activeConsultation.status === 'accepted' ? (
                     <form
                       onSubmit={handleSendMessage}
-                      className="p-3 bg-[#f0f2f5] border-t border-slate-200 flex items-center gap-2"
+                      className="shrink-0 p-3 bg-[#f0f2f5] border-t border-slate-200 flex items-center gap-2"
                     >
                       {role === 'user' && (
                         <>
@@ -1474,7 +1477,7 @@ export default function ConsultationChatPanel({
                       </button>
                     </form>
                   ) : (
-                    <div className="px-4 py-3 bg-white border-t border-slate-200 text-center text-xs text-slate-500">
+                    <div className="shrink-0 px-4 py-3 bg-white border-t border-slate-200 text-center text-xs text-slate-500">
                       {activeConsultation.status === 'pending'
                         ? 'Chat unlocks once the doctor accepts the request.'
                         : activeConsultation.status === 'completed'

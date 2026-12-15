@@ -14,7 +14,13 @@ import {
   PATIENT_MENTALITY_BRIEF_SYSTEM_PROMPT,
 } from './prompts.js';
 
-const FALLBACK_MODELS = ['gemini-3.5-flash', 'gemini-3.5-flash-lite'];
+const FALLBACK_MODELS = [
+  'gemini-3.5-flash',
+  'gemini-3.5-flash-lite',
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
+  'gemini-2.0-flash',
+];
 let genAIClient = null;
 let lastUsedApiKey = '';
 
@@ -100,9 +106,16 @@ function wrapGeminiError(err) {
   const msg = String(err?.message || '');
   const status = err?.status || err?.statusCode;
 
-  if (status === 400 || status === 401 || status === 403 || /api key/i.test(msg)) {
+  if (
+    status === 401 ||
+    status === 403 ||
+    /api_key_invalid|api key.*not valid|api key.*invalid|permission_denied|unauthenticated/i.test(
+      msg
+    ) ||
+    (status === 400 && /api key/i.test(msg))
+  ) {
     const wrapped = new Error(
-      'The AI service rejected the API key. Check the AI API key in server/.env.'
+      'The AI service rejected the API key. Set a valid Google AI Studio GEMINI_API_KEY (starts with "AIza") in server/.env.'
     );
     wrapped.statusCode = 502;
     wrapped.code = 'GEMINI_AUTH_ERROR';
